@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from db.db import get_db
 from db.models.expense import Expense
 from schemas.expense import ExpenseCreate, ExpenseRead
+from services.expense_service import get_expense_by_id
 
 router = APIRouter(prefix = "/expenses", tags = ["expenses"])
 
@@ -24,18 +25,15 @@ def get_all_expenses(db: Session = Depends(get_db)) -> list[ExpenseRead]:
 
 @router.get('/{expense_id}')
 def get_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> ExpenseRead:
-    expense = db.query(Expense).filter(Expense.id == expense_id).first()
-
-    if not expense:
+    expense = get_expense_by_id(expense_id, db)
+    if expense is None:
         raise HTTPException(status_code=404, detail="No expense found")
-
     return expense
 
 @router.put('/{expense_id}')
 def update_expense(expense_id: uuid.UUID, updated_expense: ExpenseCreate, db: Session = Depends(get_db)) -> ExpenseRead:
-    expense = db.query(Expense).filter(Expense.id == expense_id).first()
-    
-    if not expense:
+    expense = get_expense_by_id(expense_id, db)
+    if expense is None:
         raise HTTPException(status_code=404, detail="No expense found")
 
     expense.name = updated_expense.name
@@ -49,9 +47,8 @@ def update_expense(expense_id: uuid.UUID, updated_expense: ExpenseCreate, db: Se
 
 @router.delete('/{expense_id}', status_code=204)
 def delete_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> None:
-    expense = db.query(Expense).filter(Expense.id == expense_id).first()
-    
-    if not expense:
+    expense = get_expense_by_id(expense_id, db)
+    if expense is None:
         raise HTTPException(status_code=404, detail="No expense found")
 
     db.delete(expense)
