@@ -1,7 +1,7 @@
 from db.db import Base, engine
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
-from db.models.expense import Expense
+from routes import expenses
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -9,3 +9,5 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
+
+app.include_router(expenses.router)
