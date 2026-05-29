@@ -1,6 +1,11 @@
-def main():
-    print("Hello from expensetrackerapi!")
+from db.db import Base, engine
+from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from db.models.expense import Expense
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
 
-if __name__ == "__main__":
-    main()
+app = FastAPI(lifespan=lifespan)
