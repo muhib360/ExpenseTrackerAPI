@@ -1,5 +1,5 @@
 import uuid
-from fastapi import Depends, APIRouter, HTTPException
+from fastapi import Depends, APIRouter
 from sqlalchemy.orm import Session
 from db.db import get_db
 from db.models.expense import Expense
@@ -25,16 +25,11 @@ def get_all_expenses(db: Session = Depends(get_db)) -> list[ExpenseRead]:
 
 @router.get('/{expense_id}')
 def get_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> ExpenseRead:
-    expense = get_expense_by_id(expense_id, db)
-    if expense is None:
-        raise HTTPException(status_code=404, detail="No expense found")
-    return expense
+    return get_expense_by_id(expense_id, db)
 
 @router.put('/{expense_id}')
 def update_expense(expense_id: uuid.UUID, updated_expense: ExpenseCreate, db: Session = Depends(get_db)) -> ExpenseRead:
     expense = get_expense_by_id(expense_id, db)
-    if expense is None:
-        raise HTTPException(status_code=404, detail="No expense found")
 
     expense.name = updated_expense.name
     expense.category = updated_expense.category
@@ -48,8 +43,5 @@ def update_expense(expense_id: uuid.UUID, updated_expense: ExpenseCreate, db: Se
 @router.delete('/{expense_id}', status_code=204)
 def delete_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> None:
     expense = get_expense_by_id(expense_id, db)
-    if expense is None:
-        raise HTTPException(status_code=404, detail="No expense found")
-
     db.delete(expense)
     db.commit()
