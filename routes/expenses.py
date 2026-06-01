@@ -1,10 +1,13 @@
+from decimal import Decimal
 import uuid
 from fastapi import Depends, APIRouter
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from db.db import get_db
-from db.models.expense import Expense
+from db.models.expense import Expense, ExpenseCategoryEnum
 from schemas.expense import ExpenseCreate, ExpenseRead
 from services.expense_service import get_expense_by_id
+from datetime import datetime
 
 router = APIRouter(prefix = "/expenses", tags = ["expenses"])
 
@@ -19,9 +22,33 @@ def create_expense(expense: ExpenseCreate, db: Session = Depends(get_db)) -> Exp
     return db_expense
 
 @router.get('/')
-def get_all_expenses(db: Session = Depends(get_db)) -> list[ExpenseRead]:
-    expenses = db.query(Expense).all()
-    return expenses
+def get_all_expenses(page: int = 1, size: int = 10, category: ExpenseCategoryEnum | None = None, min_amount: Decimal | None = None, max_amount: Decimal | None = None, date_from: datetime | None = None, date_to: datetime | None = None, db: Session = Depends(get_db)) -> list[ExpenseRead]:
+    offset = (page - 1) * size
+    query = select(Expense)
+    
+    filters = []
+
+    if category:
+        filters.append(Expense.category == category.value)
+
+    if min_amount:
+        filters.append(Expense.amount >= min_amount)
+
+    if max_amount:
+        filters.append(Expense.amount <= max_amount)
+
+    if date_from:
+        filters.append(Expense.created_at >= date_from)
+    
+    if date_to:
+        filters.append(Expense.created_at <= date_to)
+
+    if filters:
+        query = query.where(*filters)
+
+    query = query.offset(offset).limit(size)
+
+    return db.execute(query).scalars().all()
 
 @router.get('/{expense_id}')
 def get_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> ExpenseRead:
