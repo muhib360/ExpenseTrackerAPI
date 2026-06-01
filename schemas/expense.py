@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from unicodedata import category
 import uuid
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -18,3 +19,7 @@ class ExpenseRead(BaseModel):
     category: ExpenseCategoryEnum
     amount: Decimal = Field(max_digits=10, decimal_places=2)
     created_at: datetime
+
+class ExpenseSummary(BaseModel):
+    category: ExpenseCategoryEnum
+    total_amount: Decimal

@@ -1,11 +1,12 @@
 from decimal import Decimal
+from typing import List
 import uuid
 from fastapi import Depends, APIRouter
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from db.db import get_db
 from db.models.expense import Expense, ExpenseCategoryEnum
-from schemas.expense import ExpenseCreate, ExpenseRead
+from schemas.expense import ExpenseCreate, ExpenseRead, ExpenseSummary
 from services.expense_service import get_expense_by_id
 from datetime import datetime
 
@@ -50,10 +51,6 @@ def get_all_expenses(page: int = 1, size: int = 10, category: ExpenseCategoryEnu
 
     return db.execute(query).scalars().all()
 
-@router.get('/{expense_id}')
-def get_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> ExpenseRead:
-    return get_expense_by_id(expense_id, db)
-
 @router.put('/{expense_id}')
 def update_expense(expense_id: uuid.UUID, updated_expense: ExpenseCreate, db: Session = Depends(get_db)) -> ExpenseRead:
     expense = get_expense_by_id(expense_id, db)
@@ -72,3 +69,12 @@ def delete_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> None
     expense = get_expense_by_id(expense_id, db)
     db.delete(expense)
     db.commit()
+
+@router.get('/summary')
+def get_summary(db: Session = Depends(get_db)) -> List[ExpenseSummary]:
+    stmt = select(Expense.category, func.sum(Expense.amount).label("total_amount")).group_by(Expense.category)
+    return db.execute(stmt).mappings().all()
+
+@router.get('/{expense_id}')
+def get_expense(expense_id: uuid.UUID, db: Session = Depends(get_db)) -> ExpenseRead:
+    return get_expense_by_id(expense_id, db)
